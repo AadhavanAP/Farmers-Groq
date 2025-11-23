@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracking - Farmers Wallet</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .expense-container {
+            max-width: 900px;
+            margin: var(--spacing-xl) auto;
+        }
+
+        .expense-list {
+            margin-top: var(--spacing-lg);
+        }
+
+        .expense-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--primary-green);
+            transition: all var(--transition-base);
+        }
+
+        .expense-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateX(4px);
+        }
+
+        .expense-item-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .expense-item-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .expense-item-meta {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .expense-item-right {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            flex-shrink: 0;
+        }
+
+        .expense-amount {
+            font-weight: bold;
+            color: var(--accent-error);
+            font-size: 1.1rem;
+            white-space: nowrap;
+        }
+
+        .delete-btn {
+            background: rgba(244, 67, 54, 0.1);
+            border: 1px solid rgba(244, 67, 54, 0.3);
+            color: var(--accent-error);
+            padding: var(--spacing-xs) var(--spacing-sm);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all var(--transition-base);
+            font-size: 0.9rem;
+        }
+
+        .delete-btn:hover {
+            background: var(--accent-error);
+            color: white;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar" id="navbar">
+        <div class="container">
+            <div class="nav-container">
+                <a href="/" class="nav-logo"><span class="nav-logo-icon">🌾</span>Farmers Wallet</a>
+                <ul class="nav-menu" id="navMenu">
+                    <li><a href="/" class="nav-link">Home</a></li>
+                    <li><a href="/financial-advice" class="nav-link">Financial Advice</a></li>
+                    <li><a href="/expense-form" class="nav-link active">Expense Tracking</a></li>
+                    <li><a href="/price-form" class="nav-link">Price Forecast</a></li>
+                    <li><a href="/loan-recommendations" class="nav-link">Loan Recommendations</a></li>
+                    <li class="lang-selector">
+                        <button class="lang-btn" id="langBtn">
+                            <i class="fas fa-globe"></i>
+                            <span id="currentLang">English</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </li>
+                </ul>
+                <button class="mobile-menu-toggle" id="mobileMenuToggle"><i class="fas fa-bars"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container expense-container">
+        <div class="text-center mb-lg">
+            <h1 class="hero-title" style="font-size:2.5rem;" data-en="Expense Tracking" data-hi="व्यय ट्रैकिंग"
+                data-kn="ವೆಚ್ಚ ಟ್ರ್ಯಾಕಿಂಗ್" data-ta="செலவு கண்காணிப்பு" data-te="ఖర్చు ట్రాకింగ్"
+                data-ml="ചെലവ് ട്രാക്കിംഗ്">Expense Tracking</h1>
+            <p class="hero-subtitle" style="font-size:1.1rem;" data-en="Keep track of your daily farming expenses"
+                data-hi="अपने दैनिक कृषि खर्चों पर नज़र रखें" data-kn="ನಿಮ್ಮ ದೈನಂದಿನ ಕೃಷಿ ವೆಚ್ಚಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ"
+                data-ta="உங்கள் தினசரி விவசாய செலவுகளைக் கண்காணிக்கவும்"
+                data-te="మీ రోజువారీ వ్యవసాయ ఖర్చులను ట్రాక్ చేయండి"
+                data-ml="നിങ്ങളുടെ ദൈനംദിന കാർഷിക ചെലവുകൾ ട്രാക്കുചെയ്യുക">Keep track of your daily farming expenses</p>
+        </div>
+
+        <div class="grid grid-2">
+            <!-- Add Expense Form -->
+            <div class="card">
+                <div class="card-content">
+                    <h3 class="card-title" data-en="Add New Expense" data-hi="नया खर्च जोड़ें"
+                        data-kn="ಹೊಸ ವೆಚ್ಚವನ್ನು ಸೇರಿಸಿ" data-ta="புதிய செலவைச் சேர்க்கவும்"
+                        data-te="కొత్త ఖర్చును జోడించండి" data-ml="പുതിയ ചെലവ് ചേർക്കുക"><i
+                            class="fas fa-plus-circle"></i> Add New Expense</h3>
+                    <form id="addExpenseForm">
+                        <div class="form-group">
+                            <label class="form-label" data-en="Expense Name" data-hi="खर्च का नाम"
+                                data-kn="ವೆಚ್ಚದ ಹೆಸರು" data-ta="செலவு பெயர்" data-te="ఖర్చు పేరు"
+                                data-ml="ചെലവിന്റെ പേര്">Expense Name</label>
+                            <input type="text" id="expenseName" class="form-input"
+                                placeholder="e.g. Fertilizer Purchase" data-en="e.g. Fertilizer Purchase"
+                                data-hi="जैसे उर्वरक खरीद" data-kn="ಉದಾ. ರಸಗೊಬ್ಬರ ಖರೀದಿ" data-ta="எ.கா. உரம் கொள்முதல்"
+                                data-te="ఉదా. ఎరువుల కొనుగోలు" data-ml="ഉദാ. വളം വാങ്ങൽ" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" data-en="Category" data-hi="श्रेणी" data-kn="ವರ್ಗ" data-ta="வகை"
+                                data-te="వర్గం" data-ml="വിഭാഗം">Category</label>
+                            <select id="expenseCategory" class="form-select" required>
+                                {% for category in categories %}
+                                <option value="{{ category }}">{{ category }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" data-en="Amount (₹)" data-hi="राशि (₹)" data-kn="ಮೊತ್ತ (₹)"
+                                data-ta="தொகை (₹)" data-te="మొత్తం (₹)" data-ml="തുക (₹)">Amount (₹)</label>
+                            <input type="number" id="expenseAmount" class="form-input" placeholder="0.00" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" data-en="Date" data-hi="तारीख" data-kn="ದಿನಾಂಕ" data-ta="தேதி"
+                                data-te="తేదీ" data-ml="തീയതി">Date</label>
+                            <input type="date" id="expenseDate" class="form-input" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width:100%;" data-en="Add Expense"
+                            data-hi="खर्च जोड़ें" data-kn="ವೆಚ್ಚವನ್ನು ಸೇರಿಸಿ" data-ta="செலவைச் சேர்க்கவும்"
+                            data-te="ఖర్చును జోడించండి" data-ml="ചെലവ് ചേർക്കുക">Add Expense</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Actions & Summary Link -->
+            <div class="card">
+                <div class="card-content">
+                    <h3 class="card-title" data-en="Budget & Reports" data-hi="बजट और रिपोर्ट"
+                        data-kn="ಬಜೆಟ್ ಮತ್ತು ವರದಿಗಳು" data-ta="பட்ஜெட் & அறிக்கைகள்" data-te="బడ్జెట్ & నివేదికలు"
+                        data-ml="ബജറ്റും റിപ്പോർട്ടുകളും"><i class="fas fa-wallet"></i> Budget & Reports</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: var(--spacing-md);"
+                        data-en="View detailed reports of your spending habits and manage your monthly budget."
+                        data-hi="अपनी खर्च करने की आदतों की विस्तृत रिपोर्ट देखें और अपने मासिक बजट का प्रबंधन करें।"
+                        data-kn="ನಿಮ್ಮ ಖರ್ಚು ಅಭ್ಯಾಸಗಳ ವಿವರವಾದ ವರದಿಗಳನ್ನು ವೀಕ್ಷಿಸಿ ಮತ್ತು ನಿಮ್ಮ ಮಾಸಿಕ ಬಜೆಟ್ ಅನ್ನು ನಿರ್ವಹಿಸಿ."
+                        data-ta="உங்கள் செலவு பழக்கவழக்கங்களின் விரிவான அறிக்கைகளைப் பார்க்கவும் மற்றும் உங்கள் மாதாந்திர பட்ஜெட்டை நிர்வகிக்கவும்."
+                        data-te="మీ ఖర్చు అలవాట్ల వివరణాత్మక నివేదికలను వీక్షించండి మరియు మీ నెలవారీ బడ్జెట్‌ను నిర్వహించండి."
+                        data-ml="നിങ്ങളുടെ ചെലവ് ശീലങ്ങളുടെ വിശദമായ റിപ്പോർട്ടുകൾ കാണുകയും നിങ്ങളുടെ പ്രതിമാസ ബജറ്റ് നിയന്ത്രിക്കുകയും ചെയ്യുക.">
+                        View detailed reports of your spending habits and manage your monthly budget.</p>
+
+                    <a href="/budget-summary-page" class="btn btn-secondary"
+                        style="width:100%; margin-bottom: var(--spacing-md); text-align: center;">
+                        <i class="fas fa-chart-pie"></i> <span data-en="View Budget Summary" data-hi="बजट सारांश देखें"
+                            data-kn="ಬಜೆಟ್ ಸಾರಾಂಶವನ್ನು ವೀಕ್ಷಿಸಿ" data-ta="பட்ஜெட் சுருக்கத்தைப் பார்க்கவும்"
+                            data-te="బడ్జెట్ సారాంశాన్ని వీక్షించండి" data-ml="ബജറ്റ് സംഗ്രഹം കാണുക">View Budget
+                            Summary</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expense List -->
+        <div class="card" style="margin-top: var(--spacing-lg);">
+            <div class="card-content">
+                <h3 class="card-title" data-en="Your Expenses" data-hi="आपके खर्च" data-kn="ನಿಮ್ಮ ವೆಚ್ಚಗಳು"
+                    data-ta="உங்கள் செலவுகள்" data-te="మీ ఖర్చులు" data-ml="നിങ്ങളുടെ ചെലവുകൾ">
+                    <i class="fas fa-list"></i> Your Expenses
+                </h3>
+                <div id="expensesList" style="margin-top: var(--spacing-md);">
+                    <p style="text-align: center; color: var(--text-secondary);" data-en="Loading expenses..."
+                        data-hi="खर्च लोड हो रहे हैं..." data-kn="ವೆಚ್ಚಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ..."
+                        data-ta="செலவுகளை ஏற்றுகிறது..." data-te="ఖర్చులను లోడ్ చేస్తోంది..."
+                        data-ml="ചെലവുകൾ ലോഡുചെയ്യുന്നു...">Loading expenses...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Set default date to today
+        document.getElementById('expenseDate').valueAsDate = new Date();
+
+        // Load expenses on page load
+        loadExpenses();
+
+        // Handle Add Expense
+        document.getElementById('addExpenseForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const data = {
+                name: document.getElementById('expenseName').value,
+                category: document.getElementById('expenseCategory').value,
+                amount: document.getElementById('expenseAmount').value,
+                date: document.getElementById('expenseDate').value
+            };
+
+            try {
+                const response = await fetch('/add-expense', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    showNotification('Expense added successfully!', 'success');
+                    document.getElementById('addExpenseForm').reset();
+                    document.getElementById('expenseDate').valueAsDate = new Date();
+                    // Reload expenses list
+                    loadExpenses();
+                } else {
+                    showNotification('Error adding expense', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Failed to connect to server', 'error');
+            }
+        });
+
+        // Load and display expenses
+        async function loadExpenses() {
+            try {
+                const response = await fetch('/get-expenses');
+                const data = await response.json();
+                const expensesList = document.getElementById('expensesList');
+
+                if (!data.expenses || data.expenses.length === 0) {
+                    expensesList.innerHTML = `
+                        <p style="text-align: center; color: var(--text-secondary);" data-en="No expenses recorded yet. Add your first expense above!"
+                            data-hi="अभी तक कोई खर्च दर्ज नहीं किया गया। ऊपर अपना पहला खर्च जोड़ें!"
+                            data-kn="ಇನ್ನೂ ಯಾವುದೇ ವೆಚ್ಚ ದಾಖಲಿಸಲಾಗಿಲ್ಲ. ಮೇಲೆ ನಿಮ್ಮ ಮೊದಲ ವೆಚ್ಚವನ್ನು ಸೇರಿಸಿ!"
+                            data-ta="இன்னும் எந்த செலவும் பதிவு செய்யப்படவில்லை. மேலே உங்கள் முதல் செலவைச் சேர்க்கவும்!"
+                            data-te="ఇంకా ఎటువంటి ఖర్చులు నమోదు చేయబడలేదు. పైన మీ మొదటి ఖర్చును జోడించండి!"
+                            data-ml="ഇതുവരെ ചെലവുകളൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല. മുകളിൽ നിങ്ങളുടെ ആദ്യ ചെലവ് ചേർക്കുക!">
+                            No expenses recorded yet. Add your first expense above!
+                        </p>
+                    `;
+                    updateLanguage();
+                    return;
+                }
+
+                // Sort expenses by date (newest first)
+                data.expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                let html = '<div style="display: flex; flex-direction: column; gap: var(--spacing-sm);">';
+
+                data.expenses.forEach((expense, index) => {
+                    const categoryColors = {
+                        'Seeds & Planting': '#4CAF50',
+                        'Equipment & Machinery': '#2196F3',
+                        'Irrigation & Water': '#00BCD4',
+                        'Fertilizers': '#8BC34A',
+                        'Pesticides & Chemicals': '#FF9800',
+                        'Labor Costs': '#F44336',
+                        'Transportation': '#9C27B0',
+                        'Market & Selling': '#FFC107',
+                        'Food & Personal': '#E91E63',
+                        'Household': '#795548',
+                        'Fuel & Energy': '#FF5722',
+                        'Veterinary & Livestock': '#009688',
+                        'Maintenance & Repairs': '#607D8B',
+                        'Loan & Interest': '#3F51B5',
+                        'Communication': '#CDDC39',
+                        'Miscellaneous': '#9E9E9E'
+                    };
+
+                    const color = categoryColors[expense.category] || '#4CAF50';
+                    const formattedDate = new Date(expense.date).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+
+                    html += `
+                        <div class="expense-item" style="border-left-color: ${color};">
+                            <div class="expense-item-content">
+                                <div class="expense-item-name">${expense.name}</div>
+                                <div class="expense-item-meta">
+                                    <span style="color: ${color};">${expense.category}</span> • ${formattedDate}
+                                </div>
+                            </div>
+                            <div class="expense-item-right">
+                                <div class="expense-amount">₹${parseFloat(expense.amount).toFixed(2)}</div>
+                                <button class="delete-btn" onclick="deleteExpense(${index})" title="Delete expense">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+                expensesList.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error loading expenses:', error);
+                document.getElementById('expensesList').innerHTML = `
+                    <p style="text-align: center; color: var(--accent-error);">Failed to load expenses</p>
+                `;
+            }
+        }
+
+        // Delete expense function
+        async function deleteExpense(index) {
+            if (!confirm('Are you sure you want to delete this expense?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/delete-expense', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ index: index })
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    showNotification('Expense deleted successfully!', 'success');
+                    loadExpenses();
+                } else {
+                    showNotification('Error deleting expense', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Failed to delete expense', 'error');
+            }
+        }
+    </script>
+</body>
+
+</html>
