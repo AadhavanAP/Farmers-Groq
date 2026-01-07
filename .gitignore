@@ -21,10 +21,14 @@ wheels/
 *.egg
 
 # Virtual Environment
-.venv/
 venv/
 ENV/
 env/
+
+# Environment Variables
+.env
+.env.*
+!.env.example
 
 # IDE
 .vscode/
@@ -34,32 +38,34 @@ env/
 *~
 .DS_Store
 
-# Environment Variables
-.env
-.env.local
-
-# Flask
-instance/
-.webassets-cache
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# Data Files (keep structure, ignore content)
-code_1/farmer_expenses.csv
-code_1/farmer_budget.txt
-farmer_expenses.csv
-farmer_budget.txt
-
 # Logs
 *.log
 logs/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Backups (keep structure, not content)
+backups/*
+!backups/.gitkeep
+!backups/CHANGELOG.txt
+
+# ML Models (large files)
+*.pkl
+*.h5
+*.model
+
+# Temporary files
+*.tmp
+*.bak
+.cache/
 
 # OS
 Thumbs.db
 .DS_Store
 
-# Temporary files
-*.tmp
-*.bak
-*.swp
+# Application specific
+code_1/farmer_budget.txt
+code_1/farmer_categories.json

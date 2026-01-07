@@ -1,9 +1,9 @@
 import random
-from flask import Flask, request, render_template
+from flask import Flask, request, render_template, jsonify
 import os
-import google.generativeai as genai
 from dotenv import load_dotenv
 from markdown import markdown
+from groq import Groq
 from crop_price import predict_price
 from exp_budget import FarmerExpenseTracker
 
@@ -12,7 +12,8 @@ tracker = FarmerExpenseTracker()
 app = Flask(__name__)
 
 load_dotenv()
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+# Initialize Groq client
+groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 risk_term_mapping = {
     "low": "low risk, focused on safety and essential needs",
@@ -39,7 +40,6 @@ def get_financial_advice(risk_profile, investment_term, initial_amount, monthly_
         initial_amount = float(initial_amount)
         monthly_saving = float(monthly_saving)
 
-        # Language instruction
         # Language instruction
         if language == "kannada":
             lang_instruction = "Generate the entire financial advice in Kannada. Avoid English except for numbers."
@@ -69,17 +69,38 @@ Do NOT return JSON.
 Return a full explanation, portfolio breakdown, tables, and reasoning in clean Markdown format.
 """
 
-        model = genai.GenerativeModel("gemini-2.0-flash")
-        response = model.generate_content(prompt)
-        if hasattr(response, 'text') and response.text:
-            return {"raw_output": response.text.strip()}
+        print(f"[DEBUG] Calling Groq API with Llama 3.3 70B...")
+        
+        # Call Groq API
+        chat_completion = groq_client.chat.completions.create(
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are a helpful financial advisor for Indian farmers. Provide clear, practical advice."
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            model="llama-3.3-70b-versatile",  # Best Groq model
+            temperature=0.7,
+            max_tokens=2048,
+        )
+        
+        response_text = chat_completion.choices[0].message.content
+        print(f"[DEBUG] Got response, length: {len(response_text)}")
+        
+        if response_text:
+            return {"raw_output": response_text.strip()}
         else:
-            print("[ERROR] No text in response:", response)
-            return {"error": "No output from AI model. Check API key, quota, or network."}
+            return {"error": "No output from AI model. Please try again."}
 
     except Exception as e:
-        print("[ERROR] Exception in get_financial_advice:", e)
-        return {"error": str(e)}
+        print(f"[ERROR] Exception in get_financial_advice: {type(e).__name__}: {e}")
+        import traceback
+        traceback.print_exc()
+        return {"error": f"Error generating advice: {str(e)}"}
 
 
 @app.route("/financial-advice", methods=["GET", "POST"])
@@ -92,7 +113,7 @@ def index():
         investment_term = request.form.get("investment_term")
         initial_amount = request.form.get("initial_amount")
         monthly_saving = request.form.get("monthly_saving")
-        language = request.form.get("language")  # New
+        language = request.form.get("language", "english")  # Default to english if not provided
 
         # Normalize risk_profile to support both 'conservative' and 'low'
         if risk_profile == 'conservative':
@@ -102,6 +123,8 @@ def index():
         elif risk_profile == 'balanced':
             risk_profile = 'medium'
 
+        print(f"[DEBUG] Financial advice request - risk: {risk_profile}, term: {investment_term}, initial: {initial_amount}, monthly: {monthly_saving}, lang: {language}")
+        
         result = get_financial_advice(
             risk_profile,
             investment_term,
@@ -110,11 +133,21 @@ def index():
             language
         )
 
+        print(f"[DEBUG] Result keys: {result.keys() if isinstance(result, dict) else 'not a dict'}")
+        
         if "raw_output" in result:
-            formatted_output = markdown(
-                result["raw_output"],
-                extensions=["extra", "tables", "sane_lists"]
-            )
+            print(f"[DEBUG] Formatting markdown output...")
+            try:
+                formatted_output = markdown(
+                    result["raw_output"],
+                    extensions=["extra", "tables", "sane_lists"]
+                )
+                print(f"[DEBUG] Markdown formatted successfully, length: {len(formatted_output)}")
+            except Exception as e:
+                print(f"[ERROR] Markdown formatting failed: {e}")
+                formatted_output = f"<p>Error formatting output: {str(e)}</p>"
+        elif "error" in result:
+            print(f"[DEBUG] Error in result: {result['error']}")
 
     return render_template("financial_combined.html", result=result, formatted_output=formatted_output)
 ########################################################################################################

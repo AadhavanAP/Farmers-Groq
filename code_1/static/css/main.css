@@ -232,6 +232,7 @@ a:hover {
   font-weight: 500;
   transition: all var(--transition-base);
   position: relative;
+  white-space: nowrap;
 }
 
 .nav-link::before {
@@ -253,6 +254,16 @@ a:hover {
 .nav-link:hover {
   color: var(--primary-green-light);
   background: rgba(34, 197, 94, 0.1);
+}
+
+.nav-link.active {
+  color: var(--primary-green-light);
+  background: rgba(34, 197, 94, 0.15);
+  font-weight: 600;
+}
+
+.nav-link.active::before {
+  width: 80%;
 }
 
 .lang-selector {
